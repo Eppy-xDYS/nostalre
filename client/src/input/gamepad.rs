@@ -4,7 +4,8 @@
 //! button use a hotbar slot, in one of three sets (Select+L1/R1). The camera is ours (the design canvas,
 //! "Camera on controller and touch"): L2/R2 turn it, with Select held they tilt it, Select+Up/Down zooms, R3
 //! puts the starting view back. L3 sits down or stands up. Start is Enter, Select+Start Escape, the D-pad alone
-//! the arrow keys. While the HUD's menu is open, A, B, X, Y, L1 and R1 are its keys (`menu_press`).
+//! the arrow keys. Select+X turns auto fight on and off, Select+Y adds the targeted monster's kind to what it
+//! hunts (`auto_fight`). While the HUD's menu is open, A, B, X, Y, L1 and R1 are its keys (`menu_press`).
 //!
 //! Buttons arrive as key events carrying the Android keycode; sticks, the D-pad hat and the triggers as
 //! DeviceEvent::Motion (vendor/winit). Android only for now.
@@ -188,6 +189,8 @@ pub(crate) struct Gamepad {
     aim_candidates: Vec<(u32, (f32, f32))>,
     /// The party member (or the player) buffs aimed from the pad go to; kept across casts, cleared on a map change
     buff_lock: Option<u32>,
+    /// Select+X: fight on its own (`auto_fight`)
+    pub(crate) auto_fight: super::auto_fight::AutoFight,
 }
 
 impl Gamepad {
@@ -353,6 +356,7 @@ impl App {
         for &button in &fresh {
             self.gamepad_press(event_loop, window, button, select, group);
         }
+        self.auto_fight_frame(now);
         for button in released {
             if self.gamepad.menu_presses.remove(&button) {
                 continue;
@@ -393,6 +397,8 @@ impl App {
                     self.gamepad.set = (self.gamepad.set + PAD_SETS - 1) % PAD_SETS;
                 }
                 Button::R1 if playing => self.gamepad.set = (self.gamepad.set + 1) % PAD_SETS,
+                Button::X if playing => self.toggle_auto_fight(),
+                Button::Y if playing => self.auto_fight_mark_target(),
                 _ => {}
             }
             return;
@@ -796,6 +802,8 @@ impl App {
             self.gamepad.walk = None;
             return;
         }
+        // taking the stick takes the player back
+        self.set_auto_fight(false);
         let Some(player) = self.game.world.entities.player() else {
             return;
         };

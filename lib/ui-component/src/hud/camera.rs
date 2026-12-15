@@ -42,3 +42,20 @@ pub(super) fn readout(ui: &mut UiFrame, r: &CameraReadout, plate: Option<f32>) {
         style::TEXT,
     );
 }
+
+/// "AUTO  Fighting · Select+X stops" in the same pill, at the top centre under the target's plate; returns the
+/// pill's bottom edge
+pub(super) fn auto_fight(ui: &mut UiFrame, plate: Option<f32>) -> f32 {
+    let text = "Fighting  ·  Select+X stops";
+    let heading_w = style::heading_width(ui, "Auto");
+    let w = (PILL_PAD * 2.0 + heading_w + 12.0 + style::measure(ui, text)).ceil();
+    let h = style::line(ui) + 10.0;
+    let x = ((ui.ctx.screen_width - w) / 2.0).floor();
+    let top = plate.map_or(TOP, |bottom| bottom + UNDER_PLATE);
+    let back = draw::rounded_rect(x, top, w, h, h * 0.5, style::shade(0.55));
+    style::push_white(ui, back);
+    let baseline = style::baseline(ui, top + 5.0);
+    style::heading(ui, x + PILL_PAD, baseline, "Auto");
+    style::text(ui, x + PILL_PAD + heading_w + 12.0, baseline, text, style::TEXT);
+    top + h
+}

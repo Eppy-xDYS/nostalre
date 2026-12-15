@@ -674,6 +674,9 @@ impl App {
             ChatCommand::OpenEmotionList => {
                 self.windows.emotion_window.toggle();
             }
+            ChatCommand::AutoFight(args) => {
+                self.auto_fight_command(crate::input::auto_fight::AutoFightCommand::parse(&args));
+            }
             ChatCommand::OpenCompanionAi { mercenary } => {
                 self.windows
                     .companion_ai_config_window

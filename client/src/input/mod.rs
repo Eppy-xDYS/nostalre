@@ -1,3 +1,4 @@
+pub(crate) mod auto_fight;
 pub(crate) mod gamepad;
 pub(crate) mod soft_keyboard;
 pub(crate) mod touch;

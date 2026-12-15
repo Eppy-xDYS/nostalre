@@ -85,6 +85,9 @@ pub enum ChatCommand {
     OpenCompanionAi {
         mercenary: bool,
     },
+    /// `/autofight [all | list | <monster>, <monster>...]`: auto fight on or off, or what it hunts (its
+    /// arguments, as typed)
+    AutoFight(String),
     Emote(u8),
     /// `/who` / `/w` — ask the server how many players are online.
     UserCount,
@@ -199,6 +202,10 @@ pub const COMMAND_HELP: &[(&str, &str)] = &[
     ("/emotion", "Opens the emotion list."),
     ("/hoai", "Opens the homunculus AI settings."),
     ("/mercai", "Opens the mercenary AI settings."),
+    (
+        "/autofight [all | list | <monster>, ...]",
+        "Turns auto fight on or off (Select+X), or sets the monsters it hunts.",
+    ),
     (
         "/alchemist /blacksmith /taekwon",
         "Shows the top-10 ranking.",
@@ -351,6 +358,7 @@ pub fn parse_chat_command(input: &str) -> ChatCommand {
         "/emotion" => ChatCommand::OpenEmotionList,
         "/hoai" => ChatCommand::OpenCompanionAi { mercenary: false },
         "/mercai" | "/merai" => ChatCommand::OpenCompanionAi { mercenary: true },
+        "/autofight" | "/af" => ChatCommand::AutoFight(args.to_string()),
         "/alchemist" => ChatCommand::Ranking(FameKind::Alchemist),
         "/blacksmith" => ChatCommand::Ranking(FameKind::Blacksmith),
         "/taekwon" => ChatCommand::Ranking(FameKind::Taekwon),
@@ -488,5 +496,14 @@ mod tests {
             parse_chat_command("/merai"),
             ChatCommand::OpenCompanionAi { mercenary: true }
         );
+    }
+
+    #[test]
+    fn autofight_keeps_its_arguments() {
+        assert_eq!(
+            parse_chat_command("/AutoFight Poring, Lunatic"),
+            ChatCommand::AutoFight("Poring, Lunatic".into())
+        );
+        assert_eq!(parse_chat_command("/af"), ChatCommand::AutoFight(String::new()));
     }
 }
